@@ -7,3 +7,4 @@
 - JDBC sink (app or separate DataSource, optional table auto-creation)
 - Optional Kafka sink (`controller-audit-kafka`)
 - Header and JSON/form field masking, body size limit, path exclusion, sampling
+- Query-string and exception-message masking (optional `controller-audit.mask.query-fields`)

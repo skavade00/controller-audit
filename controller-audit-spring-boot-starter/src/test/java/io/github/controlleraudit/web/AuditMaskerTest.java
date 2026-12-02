@@ -38,4 +38,40 @@ class AuditMaskerTest {
         assertThat(out.get("Authorization")).containsExactly("****");
         assertThat(out.get("Accept")).containsExactly("*/*");
     }
+
+    @Test
+    void masksQueryValuesPreservingOrderAndRepeats() {
+        String out = masker.maskQuery(
+                "name=bob&password=hunter2&access_token=abc123&password=again&ok=1",
+                Set.of("password", "access_token"));
+        assertThat(out).isEqualTo("name=bob&password=****&access_token=****&password=****&ok=1");
+    }
+
+    @Test
+    void masksQueryNamesCaseInsensitivelyAndUrlEncoded() {
+        String out = masker.maskQuery(
+                "Password=secret&access%5Ftoken=tok&plain=keep",
+                Set.of("password", "access_token"));
+        assertThat(out).isEqualTo("Password=****&access%5Ftoken=****&plain=keep");
+    }
+
+    @Test
+    void maskQueryLeavesNullEmptyAndUnmatchedAlone() {
+        assertThat(masker.maskQuery(null, Set.of("password"))).isNull();
+        assertThat(masker.maskQuery("", Set.of("password"))).isEmpty();
+        assertThat(masker.maskQuery("a=1&b=2", Set.of("password"))).isEqualTo("a=1&b=2");
+        assertThat(masker.maskQuery("flag&name=bob", Set.of("password"))).isEqualTo("flag&name=bob");
+    }
+
+    @Test
+    void masksExceptionMessages() {
+        String out = masker.maskMessage(
+                "java.lang.IllegalArgumentException: bad password=hunter2 token=xyz",
+                Set.of("password", "token"));
+        assertThat(out)
+                .contains("password=****")
+                .contains("token=****")
+                .doesNotContain("hunter2")
+                .doesNotContain("xyz");
+    }
 }

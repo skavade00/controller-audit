@@ -13,6 +13,16 @@ public class HelloController {
         return Map.of("greeting", "hi " + body.get("name"));
     }
 
+    @GetMapping("/greet")
+    public Map<String, String> greet(@RequestParam String name) {
+        return Map.of("greeting", "hi " + name);
+    }
+
+    @GetMapping("/boom")
+    public String boom(@RequestParam String reason) {
+        throw new IllegalStateException("failed with password=" + reason);
+    }
+
     @AuditIgnore
     @GetMapping("/quiet")
     public String quiet() {

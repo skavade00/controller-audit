@@ -51,11 +51,18 @@ public class ControllerAuditProperties {
                 List.of("Authorization", "Cookie", "Set-Cookie", "X-Api-Key"));
         private List<String> fields = new ArrayList<>(
                 List.of("password", "passwd", "secret", "token", "access_token", "refresh_token", "api_key"));
+        /**
+         * Query-string parameter names to mask. When empty, {@link #fields} (plus any {@code @Audit}
+         * extras) are used for query masking as well.
+         */
+        private List<String> queryFields = new ArrayList<>();
 
         public List<String> getHeaders() { return headers; }
         public void setHeaders(List<String> headers) { this.headers = headers; }
         public List<String> getFields() { return fields; }
         public void setFields(List<String> fields) { this.fields = fields; }
+        public List<String> getQueryFields() { return queryFields; }
+        public void setQueryFields(List<String> queryFields) { this.queryFields = queryFields; }
     }
 
     public static class Async {
