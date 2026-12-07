@@ -1,11 +1,17 @@
 package io.github.controlleraudit.config;
 
 import io.github.controlleraudit.annotation.Mode;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Validated
 @ConfigurationProperties(prefix = "controller-audit")
 public class ControllerAuditProperties {
 
@@ -18,6 +24,8 @@ public class ControllerAuditProperties {
     /** Default write mode (SYNC or ASYNC); @Audit(mode=...) can override. */
     private Mode mode = Mode.ASYNC;
     /** Fraction of requests to audit, 0.0 - 1.0. */
+    @DecimalMin(value = "0.0", message = "controller-audit.sampling-rate must be between 0.0 and 1.0")
+    @DecimalMax(value = "1.0", message = "controller-audit.sampling-rate must be between 0.0 and 1.0")
     private double samplingRate = 1.0;
     /** Use the first X-Forwarded-For entry as client IP (only enable behind a trusted proxy). */
     private boolean trustForwardedFor = false;
@@ -26,8 +34,10 @@ public class ControllerAuditProperties {
     /** Ant patterns that are never audited. */
     private List<String> excludePaths = new ArrayList<>(List.of("/actuator/**", "/error"));
 
+    @Valid
     private final Capture capture = new Capture();
     private final Mask mask = new Mask();
+    @Valid
     private final Async async = new Async();
     private final Jdbc jdbc = new Jdbc();
     private final Kafka kafka = new Kafka();
@@ -36,6 +46,7 @@ public class ControllerAuditProperties {
         private boolean requestBody = true;
         private boolean responseBody = true;
         /** Max body bytes stored per request / response. */
+        @Min(value = 1, message = "controller-audit.capture.max-body-size must be at least 1")
         private int maxBodySize = 10240;
 
         public boolean isRequestBody() { return requestBody; }
@@ -59,8 +70,11 @@ public class ControllerAuditProperties {
     }
 
     public static class Async {
+        @Min(value = 1, message = "controller-audit.async.queue-capacity must be at least 1")
         private int queueCapacity = 10000;
+        @Min(value = 1, message = "controller-audit.async.worker-threads must be at least 1")
         private int workerThreads = 1;
+        @Min(value = 1, message = "controller-audit.async.batch-size must be at least 1")
         private int batchSize = 100;
         /** How long an idle worker waits for events before re-checking shutdown. */
         private long idlePollMs = 500;

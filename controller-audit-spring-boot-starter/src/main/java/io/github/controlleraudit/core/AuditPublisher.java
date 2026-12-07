@@ -32,8 +32,8 @@ public class AuditPublisher implements DisposableBean {
     public AuditPublisher(List<AuditSink> sinks, ControllerAuditProperties.Async cfg) {
         this.sinks = List.copyOf(sinks);
         this.cfg = cfg;
-        this.queue = new LinkedBlockingQueue<>(Math.max(1, cfg.getQueueCapacity()));
-        int threads = Math.max(1, cfg.getWorkerThreads());
+        this.queue = new LinkedBlockingQueue<>(cfg.getQueueCapacity());
+        int threads = cfg.getWorkerThreads();
         AtomicInteger idx = new AtomicInteger();
         this.workers = Executors.newFixedThreadPool(threads, r -> {
             Thread t = new Thread(r, "controller-audit-" + idx.incrementAndGet());
@@ -89,7 +89,7 @@ public class AuditPublisher implements DisposableBean {
     }
 
     private void runWorker() {
-        List<AuditEvent> batch = new ArrayList<>(Math.max(1, cfg.getBatchSize()));
+        List<AuditEvent> batch = new ArrayList<>(cfg.getBatchSize());
         while (true) {
             try {
                 AuditEvent first = queue.poll(cfg.getIdlePollMs(), TimeUnit.MILLISECONDS);
@@ -100,7 +100,7 @@ public class AuditPublisher implements DisposableBean {
                     continue;
                 }
                 batch.add(first);
-                queue.drainTo(batch, Math.max(0, cfg.getBatchSize() - 1));
+                queue.drainTo(batch, cfg.getBatchSize() - 1);
                 writeAll(batch);
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
