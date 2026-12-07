@@ -6,7 +6,7 @@ errors) is written to a database, synchronously or asynchronously, and optionall
 
 * Java 17+, Spring Boot 3.x, servlet (Spring MVC) apps
 * No auto-configuration: **nothing happens unless you use an annotation**
-* Sensitive headers and fields are masked before anything leaves the request thread
+* Sensitive headers, body fields, query parameters, and exception messages are masked before anything leaves the request thread
 * A failing sink never breaks your request
 
 ## Requirements
@@ -138,6 +138,9 @@ controller-audit:
   mask:
     headers: [Authorization, Cookie, Set-Cookie, X-Api-Key]   # replaces the defaults if set
     fields:  [password, passwd, secret, token, access_token, refresh_token, api_key]
+    # query-fields: []   # optional; when set, used for query-string masking instead of fields
+                         # (annotation maskFields extras are still included). Exception messages
+                         # always use fields (+ annotation extras).
   async:
     queue-capacity: 10000
     worker-threads: 1

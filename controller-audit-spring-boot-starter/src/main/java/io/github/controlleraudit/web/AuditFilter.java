@@ -100,7 +100,10 @@ public class AuditFilter extends OncePerRequestFilter {
                 failure = t;
             }
         }
-        String error = failure == null ? null : failure.getClass().getName() + ": " + failure.getMessage();
+        Set<String> fieldMasks = target.maskFields();
+        Set<String> queryMasks = queryMaskFields(target);
+        String error = failure == null ? null
+                : masker.maskMessage(failure.getClass().getName() + ": " + failure.getMessage(), fieldMasks);
         // An exception that escaped the DispatcherServlet has not been turned into a 500 yet at this point.
         int status = res.getStatus();
         if (failure != null && status < 400) {
@@ -115,19 +118,41 @@ public class AuditFilter extends OncePerRequestFilter {
                 Duration.between(start, end).toMillis(),
                 req.getMethod(),
                 req.getRequestURI(),
-                req.getQueryString(),
+                masker.maskQuery(req.getQueryString(), queryMasks),
                 target.handler(),
                 clientIp(req),
                 (String) req.getAttribute(USER_ATTR),
                 masker.maskHeaders(requestHeaders(req), target.maskHeaders()),
                 body(req.getContentAsByteArray(), req.getContentType(), req.getCharacterEncoding(),
-                        target.requestBody(), target.maskFields()),
+                        target.requestBody(), fieldMasks),
                 status,
                 masker.maskHeaders(responseHeaders(res), target.maskHeaders()),
                 body(res.getContentAsByteArray(), res.getContentType(), res.getCharacterEncoding(),
-                        target.responseBody(), target.maskFields()),
+                        target.responseBody(), fieldMasks),
                 error);
         publisher.publish(event, target.mode());
+    }
+
+    /**
+     * Query masking uses {@code controller-audit.mask.query-fields} when configured; otherwise the same
+     * field set as bodies (global fields plus {@code @Audit} extras). Annotation-only extras are always
+     * included so method-level masks still cover query parameters.
+     */
+    private Set<String> queryMaskFields(AuditTarget target) {
+        List<String> configured = props.getMask().getQueryFields();
+        if (configured == null || configured.isEmpty()) {
+            return target.maskFields();
+        }
+        Set<String> out = new HashSet<>();
+        configured.forEach(f -> out.add(f.toLowerCase(Locale.ROOT)));
+        Set<String> globalFields = new HashSet<>();
+        props.getMask().getFields().forEach(f -> globalFields.add(f.toLowerCase(Locale.ROOT)));
+        for (String field : target.maskFields()) {
+            if (!globalFields.contains(field)) {
+                out.add(field);
+            }
+        }
+        return out;
     }
 
     private String body(byte[] bytes, String contentType, String encoding, boolean enabled, Set<String> fields) {

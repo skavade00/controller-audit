@@ -1,5 +1,6 @@
 package io.github.controlleraudit.itest;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -26,6 +27,11 @@ class AuditIntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    @BeforeEach
+    void clearAuditLog() {
+        jdbc.update("delete from api_audit_log");
+    }
+
     @Test
     void auditsAndMasksAndHonoursAuditIgnore() throws Exception {
         mvc.perform(post("/hello")
@@ -44,5 +50,35 @@ class AuditIntegrationTest {
         assertThat(requestBody).contains("sachin").contains("\"password\":\"****\"").doesNotContain("hunter2");
         assertThat(requestHeaders).doesNotContain("super-secret");
         assertThat(responseBody).contains("hi sachin");
+    }
+
+    @Test
+    void masksSensitiveQueryParameters() throws Exception {
+        // Use a literal query string: MockMvc .param() does not populate getQueryString().
+        mvc.perform(get("/greet?name=bob&password=hunter2&access_token=abc123"))
+                .andExpect(status().isOk());
+
+        String query = jdbc.queryForObject("select query_string from api_audit_log", String.class);
+        assertThat(query)
+                .isEqualTo("name=bob&password=****&access_token=****")
+                .doesNotContain("hunter2")
+                .doesNotContain("abc123");
+    }
+
+    @Test
+    void masksSensitiveExceptionMessages() throws Exception {
+        try {
+            mvc.perform(get("/boom?reason=hunter2"));
+            org.junit.jupiter.api.Assertions.fail("expected ServletException from /boom");
+        } catch (jakarta.servlet.ServletException ex) {
+            assertThat(ex.getRootCause())
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("hunter2");
+        }
+
+        String error = jdbc.queryForObject("select error from api_audit_log", String.class);
+        assertThat(error)
+                .contains("password=****")
+                .doesNotContain("hunter2");
     }
 }
