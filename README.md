@@ -14,7 +14,7 @@ errors) is written to a database, synchronously or asynchronously, and optionall
 * Java 17+ and Spring Boot 3.x
 * A Spring MVC (servlet) web app, i.e. `spring-boot-starter-web` (WebFlux is not supported yet)
 * A database reachable through a `DataSource` (PostgreSQL, MySQL, H2 ...) with its JDBC driver on the classpath.
-  Or point the audit log at its own database, see [Configuration](#configuration-applicationyml-or-env-vars-eg-controller_audit_modesync)
+  Or point the audit log at its own database,  see [Configuration](#configuration-applicationyml-or-env-vars-eg-controller_audit_modesync)
 
 ## How to use it in your project
 
